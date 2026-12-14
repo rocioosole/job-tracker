@@ -1,10 +1,10 @@
-# JobTracker — Organizador de Postulaciones Laborales
+# JobTracker Kanban — Seguimiento de Postulaciones Laborales
 
-Aplicación web para registrar postulaciones laborales, hacer seguimiento de entrevistas, medir tasa de respuesta y detectar automáticamente postulaciones que requieren seguimiento (+7 días sin respuesta).
+Tablero Kanban interactivo con **Drag & Drop** para gestionar postulaciones laborales, medir tasa de respuesta y detectar postulaciones que requieren seguimiento (+7 días sin respuesta).
 
 ## Funcionalidades
 
-- **Dashboard de métricas:** total de postulaciones, procesos activos, tasa de respuesta y alertas de seguimiento.
-- **Gestión por estado:** `Enviado`, `Entrevista`, `Prueba técnica`, `Oferta` y `Rechazado`, con filtros y buscador en vivo.
-- **Alertas automáticas:** resalta postulaciones en estado `Enviado` con más de 7 días.
-- **Exportación a CSV**, **Modo Claro/Oscuro** y persistencia en `localStorage`.
+- **Tablero Kanban con Drag & Drop:** arrastrá tarjetas entre `Enviado`, `Entrevista`, `Prueba técnica`, `Oferta` y `Rechazado`.
+- **Métricas en barra superior:** total de postulaciones, procesos activos, tasa de respuesta y alertas de seguimiento.
+- **Alertas automáticas:** resalta tarjetas en `Enviado` con +7 días.
+- **Exportación a CSV**, **Modo Oscuro** y persistencia en `localStorage`.
