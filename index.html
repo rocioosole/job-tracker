@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobTracker — Seguimiento de Postulaciones Laborales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+        html.dark header { background-color: #1e293b !important; border-color: #334155 !important; }
+        html.dark .card { background-color: #1e293b !important; border-color: #334155 !important; }
+        html.dark .soft-bg { background-color: #0f172a !important; border-color: #334155 !important; }
+        html.dark .text-main { color: #f8fafc !important; }
+        html.dark .text-muted { color: #94a3b8 !important; }
+        html.dark .border-subtle { border-color: #334155 !important; }
+        html.dark input, html.dark select, html.dark textarea {
+            background-color: #0f172a !important;
+            color: #f8fafc !important;
+            border-color: #475569 !important;
+        }
+        .status-pill {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 4px 24px 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 11px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-xs">
+                    JT
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg text-slate-900 text-main leading-tight">JobTracker</h1>
+                    <p class="text-xs text-slate-500 text-muted">Organizador de postulaciones laborales con alertas de seguimiento</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="cargarEjemplo()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition">
+                    Cargar ejemplo
+                </button>
+                <button onclick="exportarCSV()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                    Exportar CSV
+                </button>
+                <button onclick="limpiarTodo()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                    Limpiar
+                </button>
+                <button onclick="toggleDarkMode()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 transition" title="Modo oscuro">
+                    <span id="dark-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            <span id="toast-msg">Listo</span>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+
+        <!-- Métricas -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 text-muted">Total Postulaciones</span>
+                <p id="stat-total" class="text-2xl font-extrabold text-slate-900 text-main mt-1">0</p>
+            </div>
+            <div class="card bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 text-muted">En Proceso</span>
+                <p id="stat-proceso" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+            </div>
+            <div class="card bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 text-muted">Tasa de Respuesta</span>
+                <p id="stat-respuesta" class="text-2xl font-extrabold text-emerald-600 mt-1">0%</p>
+            </div>
+            <div class="card bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 text-muted">Para Seguimiento (+7d)</span>
+                <p id="stat-seguimiento" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Formulario Nueva Postulación -->
+            <div class="lg:col-span-4 card bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                <h2 class="text-sm font-bold text-slate-900 text-main mb-4">Nueva postulación</h2>
+                <form onsubmit="agregarPostulacion(event)" class="space-y-3 text-sm">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Empresa *</label>
+                        <input id="inp-empresa" type="text" required placeholder="Ej: Mercado Libre" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Puesto *</label>
+                        <input id="inp-puesto" type="text" required placeholder="Ej: Software Engineer Trainee" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Modalidad</label>
+                            <select id="inp-modalidad" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                                <option value="Remoto">Remoto</option>
+                                <option value="Híbrido">Híbrido</option>
+                                <option value="Presencial">Presencial</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Fecha *</label>
+                            <input id="inp-fecha" type="date" required class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Estado</label>
+                        <select id="inp-estado" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                            <option value="Enviado">Enviado</option>
+                            <option value="Entrevista">Entrevista</option>
+                            <option value="Prueba técnica">Prueba técnica</option>
+                            <option value="Oferta">Oferta</option>
+                            <option value="Rechazado">Rechazado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Link de la oferta (opcional)</label>
+                        <input id="inp-link" type="url" placeholder="https://..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 text-muted mb-1">Notas (CV usado, contacto, etc.)</label>
+                        <textarea id="inp-notas" rows="2" placeholder="Ej: Envié CV en inglés, contacto con recruiter..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+                        + Registrar postulación
+                    </button>
+                </form>
+            </div>
+
+            <!-- Lista / Tabla de Postulaciones -->
+            <div class="lg:col-span-8 card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                <div class="p-4 border-b border-slate-200 border-subtle flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <button onclick="setFiltro('TODOS')" id="flt-TODOS" class="flt-btn px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white">Todas</button>
+                        <button onclick="setFiltro('Enviado')" id="flt-Enviado" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">Enviado</button>
+                        <button onclick="setFiltro('Entrevista')" id="flt-Entrevista" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">Entrevista</button>
+                        <button onclick="setFiltro('Prueba técnica')" id="flt-Prueba técnica" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">Prueba</button>
+                        <button onclick="setFiltro('Oferta')" id="flt-Oferta" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">Oferta</button>
+                        <button onclick="setFiltro('Rechazado')" id="flt-Rechazado" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-100 text-slate-700">Rechazado</button>
+                    </div>
+                    <input id="buscador" type="text" oninput="renderLista()" placeholder="Buscar empresa o puesto..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 w-full sm:w-56">
+                </div>
+
+                <div id="lista-postulaciones" class="divide-y divide-slate-200 border-subtle"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function fechaHaceDias(dias) {
+            const d = new Date();
+            d.setDate(d.getDate() - dias);
+            return d.toISOString().split('T')[0];
+        }
+
+        const EJEMPLO_POSTULACIONES = [
+            {
+                id: 1,
+                empresa: 'Mercado Libre',
+                puesto: 'IT Bootcamp — Backend / Python',
+                modalidad: 'Híbrido',
+                fecha: fechaHaceDias(2),
+                estado: 'Entrevista',
+                link: 'https://careers-meli.mercadolibre.com/',
+                notas: 'Primera entrevista técnica agendada. Envié CV en español.'
+            },
+            {
+                id: 2,
+                empresa: 'Globant',
+                puesto: 'Frontend Developer Trainee',
+                modalidad: 'Remoto',
+                fecha: fechaHaceDias(10),
+                estado: 'Enviado',
+                link: '',
+                notas: 'CV en inglés + link a portfolio.'
+            },
+            {
+                id: 3,
+                empresa: 'Santex',
+                puesto: 'Junior QA / Automation',
+                modalidad: 'Remoto',
+                fecha: fechaHaceDias(5),
+                estado: 'Prueba técnica',
+                link: '',
+                notas: 'Challenge en Python + pytest.'
+            }
+        ];
+
+        const ESTADOS_ESTILOS = {
+            'Enviado': 'bg-slate-200 text-slate-800',
+            'Entrevista': 'bg-indigo-100 text-indigo-800',
+            'Prueba técnica': 'bg-amber-100 text-amber-800',
+            'Oferta': 'bg-emerald-100 text-emerald-800',
+            'Rechazado': 'bg-rose-100 text-rose-800'
+        };
+
+        let postulaciones = JSON.parse(localStorage.getItem('job_tracker_items')) || JSON.parse(JSON.stringify(EJEMPLO_POSTULACIONES));
+        let filtroActual = 'TODOS';
+
+        function guardar() {
+            localStorage.setItem('job_tracker_items', JSON.stringify(postulaciones));
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function mostrarToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2600);
+        }
+
+        function diasDesde(fechaStr) {
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const f = new Date(fechaStr + 'T00:00:00');
+            return Math.floor((hoy - f) / (1000 * 60 * 60 * 24));
+        }
+
+        function agregarPostulacion(e) {
+            e.preventDefault();
+            const empresa = document.getElementById('inp-empresa').value.trim();
+            const puesto = document.getElementById('inp-puesto').value.trim();
+            const modalidad = document.getElementById('inp-modalidad').value;
+            const fecha = document.getElementById('inp-fecha').value;
+            const estado = document.getElementById('inp-estado').value;
+            const link = document.getElementById('inp-link').value.trim();
+            const notas = document.getElementById('inp-notas').value.trim();
+
+            if (!empresa || !puesto || !fecha) return;
+            const nextId = postulaciones.length ? Math.max(...postulaciones.map(p => p.id)) + 1 : 1;
+            postulaciones.unshift({ id: nextId, empresa, puesto, modalidad, fecha, estado, link, notas });
+            e.target.reset();
+            document.getElementById('inp-fecha').value = fechaHaceDias(0);
+            guardar();
+            renderTodo();
+            mostrarToast('Postulación registrada');
+        }
+
+        function cambiarEstado(id, nuevoEstado) {
+            const item = postulaciones.find(p => p.id === id);
+            if (item) {
+                item.estado = nuevoEstado;
+                guardar();
+                renderTodo();
+            }
+        }
+
+        function eliminarPostulacion(id) {
+            postulaciones = postulaciones.filter(p => p.id !== id);
+            guardar();
+            renderTodo();
+            mostrarToast('Postulación eliminada');
+        }
+
+        function setFiltro(estado) {
+            filtroActual = estado;
+            document.querySelectorAll('.flt-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            const active = document.getElementById('flt-' + estado);
+            if (active) {
+                active.classList.remove('bg-slate-100', 'text-slate-700');
+                active.classList.add('bg-indigo-600', 'text-white');
+            }
+            renderLista();
+        }
+
+        function cargarEjemplo() {
+            postulaciones = JSON.parse(JSON.stringify(EJEMPLO_POSTULACIONES));
+            guardar();
+            renderTodo();
+            mostrarToast('Ejemplo cargado');
+        }
+
+        function limpiarTodo() {
+            postulaciones = [];
+            guardar();
+            renderTodo();
+            mostrarToast('Lista vaciada');
+        }
+
+        function exportarCSV() {
+            if (!postulaciones.length) {
+                mostrarToast('No hay postulaciones para exportar');
+                return;
+            }
+            const headers = ['Empresa', 'Puesto', 'Modalidad', 'Fecha', 'Estado', 'Link', 'Notas'];
+            const rows = postulaciones.map(p =>
+                [p.empresa, p.puesto, p.modalidad, p.fecha, p.estado, p.link, p.notas]
+                    .map(v => '"' + String(v || '').replace(/"/g, '""') + '"')
+                    .join(',')
+            );
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'postulaciones_laborales.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            mostrarToast('CSV descargado');
+        }
+
+        function renderStats() {
+            const total = postulaciones.length;
+            const enProceso = postulaciones.filter(p => p.estado === 'Entrevista' || p.estado === 'Prueba técnica').length;
+            const conRespuesta = postulaciones.filter(p => p.estado !== 'Enviado').length;
+            const tasa = total ? Math.round((conRespuesta / total) * 100) : 0;
+            const seguimiento = postulaciones.filter(p => p.estado === 'Enviado' && diasDesde(p.fecha) >= 7).length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-proceso').textContent = enProceso;
+            document.getElementById('stat-respuesta').textContent = `${tasa}%`;
+            document.getElementById('stat-seguimiento').textContent = seguimiento;
+        }
+
+        function renderLista() {
+            const cont = document.getElementById('lista-postulaciones');
+            const q = document.getElementById('buscador').value.toLowerCase().trim();
+
+            const filtradas = postulaciones.filter(p => {
+                const okEstado = filtroActual === 'TODOS' || p.estado === filtroActual;
+                const okTexto = p.empresa.toLowerCase().includes(q) || p.puesto.toLowerCase().includes(q);
+                return okEstado && okTexto;
+            });
+
+            if (!filtradas.length) {
+                cont.innerHTML = '<div class="p-8 text-center text-sm text-slate-400">No hay postulaciones con ese filtro.</div>';
+                return;
+            }
+
+            cont.innerHTML = filtradas.map(p => {
+                const dias = diasDesde(p.fecha);
+                const necesitaSeguimiento = p.estado === 'Enviado' && dias >= 7;
+                const badgeSeguimiento = necesitaSeguimiento
+                    ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">⏰ Hacer seguimiento (+${dias}d)</span>`
+                    : '';
+                const linkHtml = p.link
+                    ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:underline">Ver oferta ↗</a>`
+                    : '';
+
+                return `
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900 text-main">${escapeHtml(p.empresa)}</span>
+                                <span class="text-xs px-2 py-0.5 rounded bg-slate-100 soft-bg text-slate-600 text-muted">${escapeHtml(p.modalidad)}</span>
+                                <span class="text-xs text-slate-400">${p.fecha}</span>
+                                ${badgeSeguimiento}
+                            </div>
+                            <p class="text-sm font-medium text-slate-700 text-main">${escapeHtml(p.puesto)}</p>
+                            ${p.notas ? `<p class="text-xs text-slate-500 text-muted">${escapeHtml(p.notas)}</p>` : ''}
+                            ${linkHtml}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <select onchange="cambiarEstado(${p.id}, this.value)" class="status-pill ${ESTADOS_ESTILOS[p.estado] || ESTADOS_ESTILOS['Enviado']}">
+                                <option value="Enviado" ${p.estado === 'Enviado' ? 'selected' : ''}>Enviado</option>
+                                <option value="Entrevista" ${p.estado === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
+                                <option value="Prueba técnica" ${p.estado === 'Prueba técnica' ? 'selected' : ''}>Prueba técnica</option>
+                                <option value="Oferta" ${p.estado === 'Oferta' ? 'selected' : ''}>Oferta</option>
+                                <option value="Rechazado" ${p.estado === 'Rechazado' ? 'selected' : ''}>Rechazado</option>
+                            </select>
+                            <button onclick="eliminarPostulacion(${p.id})" class="px-2 py-1 text-xs text-slate-400 hover:text-rose-600" title="Eliminar">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTodo() {
+            renderStats();
+            renderLista();
+        }
+
+        function aplicarDark(isDark) {
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('dark-icon').textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function toggleDarkMode() {
+            const next = !document.documentElement.classList.contains('dark');
+            localStorage.setItem('job_tracker_dark', next ? '1' : '0');
+            aplicarDark(next);
+        }
+
+        document.getElementById('inp-fecha').value = fechaHaceDias(0);
+        aplicarDark(localStorage.getItem('job_tracker_dark') === '1');
+        renderTodo();
+    </script>
+</body>
+</html>
