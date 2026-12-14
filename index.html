@@ -3,119 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JobTracker Kanban — Seguimiento de Postulaciones</title>
+    <title>Postulaciones — JobTracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
-        .kanban-col { min-height: 420px; }
-        .kanban-col.drag-over {
-            background-color: rgba(99, 102, 241, 0.08);
-            outline: 2px dashed #6366f1;
-            outline-offset: -4px;
-        }
-        .job-card { cursor: grab; transition: transform 0.15s ease, box-shadow 0.15s ease; }
-        .job-card:active { cursor: grabbing; }
-        .job-card.dragging { opacity: 0.45; transform: scale(0.98); }
-
-        html.dark body { background-color: #0b1120; color: #e2e8f0; }
-        html.dark header { background-color: #111827 !important; border-color: #1f2937 !important; }
-        html.dark .col-bg { background-color: #111827 !important; border-color: #1f2937 !important; }
-        html.dark .card-bg { background-color: #1e293b !important; border-color: #334155 !important; }
-        html.dark .modal-bg { background-color: #1e293b !important; border-color: #334155 !important; }
-        html.dark .text-main { color: #f8fafc !important; }
-        html.dark .text-muted { color: #94a3b8 !important; }
-        html.dark .soft-pill { background-color: #334155 !important; color: #e2e8f0 !important; }
+        html.dark body { background-color: #191919; color: #e5e5e5; }
+        html.dark .surface { background-color: #202020 !important; border-color: #2f2f2f !important; }
+        html.dark .surface-hover:hover { background-color: #262626 !important; }
+        html.dark .text-main { color: #f5f5f5 !important; }
+        html.dark .text-muted { color: #a3a3a3 !important; }
+        html.dark .border-line { border-color: #2f2f2f !important; }
+        html.dark .pill-neutral { background-color: #2b2b2b !important; color: #d4d4d4 !important; }
         html.dark input, html.dark select, html.dark textarea {
-            background-color: #0f172a !important;
-            color: #f8fafc !important;
-            border-color: #475569 !important;
+            background-color: #191919 !important;
+            color: #f5f5f5 !important;
+            border-color: #3a3a3a !important;
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-white text-neutral-800 antialiased min-h-screen">
 
-    <!-- Navbar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs">
-                    JT
+    <!-- Contenedor estilo página Notion -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+
+        <!-- Cabecera limpia -->
+        <header class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-neutral-200 border-line">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">💼</span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 text-main">Postulaciones Laborales</h1>
                 </div>
-                <div>
-                    <h1 class="font-bold text-base text-slate-900 text-main leading-tight">JobTracker Kanban</h1>
-                    <p class="text-[11px] text-slate-500 text-muted">Arrastrá las tarjetas entre columnas para actualizar cada postulación</p>
-                </div>
+                <p class="text-sm text-neutral-500 text-muted mt-1.5">
+                    Hacé clic en cualquier fila para abrir el panel lateral y editar notas, estado o links.
+                </p>
             </div>
 
-            <!-- Stats compactas en barra -->
-            <div class="hidden xl:flex items-center gap-2 text-xs">
-                <span class="soft-pill px-3 py-1 rounded-full bg-slate-100 font-semibold">Total: <strong id="stat-total">0</strong></span>
-                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-semibold">En proceso: <strong id="stat-proceso">0</strong></span>
-                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Respuesta: <strong id="stat-respuesta">0%</strong></span>
-                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">Seguimiento (+7d): <strong id="stat-seguimiento">0</strong></span>
-            </div>
-
-            <!-- Acciones -->
             <div class="flex flex-wrap items-center gap-2">
-                <input id="buscador" type="text" oninput="renderBoard()" placeholder="Buscar empresa o rol..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 w-40 sm:w-52">
-                <button onclick="abrirModal()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition">
+                <button onclick="abrirDrawerNuevo()" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 text-white text-xs font-semibold transition">
                     + Nueva
                 </button>
-                <button onclick="exportarCSV()" class="soft-pill px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-                    CSV
+                <button onclick="exportarCSV()" class="pill-neutral px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium transition">
+                    Exportar CSV
                 </button>
-                <button onclick="cargarEjemplo()" class="soft-pill px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
+                <button onclick="cargarEjemplo()" class="pill-neutral px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium transition">
                     Ejemplo
                 </button>
-                <button onclick="toggleDarkMode()" class="soft-pill px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs transition" title="Modo oscuro">
+                <button onclick="toggleDarkMode()" class="pill-neutral px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-xs transition" title="Modo oscuro">
                     <span id="dark-icon">🌙</span>
                 </button>
             </div>
-        </div>
-    </header>
+        </header>
 
-    <!-- Toast -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
-        <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-            <span id="toast-msg">Listo</span>
+        <!-- Barra de vistas + métricas sutiles -->
+        <div class="py-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 border-line">
+            <div class="flex flex-wrap items-center gap-1 text-xs">
+                <button onclick="setFiltro('TODOS')" id="flt-TODOS" class="flt-btn px-2.5 py-1.5 rounded-md font-semibold bg-neutral-900 text-white">Todas</button>
+                <button onclick="setFiltro('Enviado')" id="flt-Enviado" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Enviado</button>
+                <button onclick="setFiltro('Entrevista')" id="flt-Entrevista" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Entrevista</button>
+                <button onclick="setFiltro('Prueba técnica')" id="flt-Prueba técnica" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Prueba</button>
+                <button onclick="setFiltro('Oferta')" id="flt-Oferta" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Oferta</button>
+                <button onclick="setFiltro('Rechazado')" id="flt-Rechazado" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Rechazado</button>
+            </div>
+
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                <div class="text-xs text-neutral-500 text-muted flex items-center gap-3">
+                    <span>Respuesta: <strong id="stat-respuesta" class="text-neutral-900 text-main">0%</strong></span>
+                    <span>Seguimiento: <strong id="stat-seguimiento" class="text-amber-600">0</strong></span>
+                </div>
+                <input id="buscador" type="text" oninput="renderTabla()" placeholder="Buscar..." class="px-2.5 py-1 text-xs border border-neutral-300 rounded-md focus:outline-none focus:border-neutral-500 w-36 sm:w-44">
+            </div>
+        </div>
+
+        <!-- Tabla minimalista -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-neutral-200 border-line text-xs font-medium text-neutral-500 text-muted">
+                        <th class="py-2.5 px-3">Empresa</th>
+                        <th class="py-2.5 px-3">Puesto</th>
+                        <th class="py-2.5 px-3 hidden sm:table-cell">Modalidad</th>
+                        <th class="py-2.5 px-3">Estado</th>
+                        <th class="py-2.5 px-3 hidden md:table-cell">Fecha</th>
+                        <th class="py-2.5 px-3 text-right">Seguimiento</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-body" class="divide-y divide-neutral-200 border-line"></tbody>
+            </table>
         </div>
     </div>
 
-    <!-- Modal Nueva Postulación -->
-    <div id="modal-nueva" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-        <div class="modal-bg bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div class="bg-indigo-600 text-white px-5 py-3.5 flex items-center justify-between">
-                <h2 class="font-bold text-sm">Registrar nueva postulación</h2>
-                <button onclick="cerrarModal()" class="text-white/80 hover:text-white text-lg leading-none">&times;</button>
+    <!-- Overlay + Panel Lateral Deslizable (Drawer estilo Notion) -->
+    <div id="drawer-overlay" onclick="cerrarDrawer()" class="fixed inset-0 bg-black/30 z-40 hidden transition-opacity"></div>
+
+    <aside id="drawer-panel" class="surface fixed top-0 right-0 h-full w-full max-w-md bg-white border-l border-neutral-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
+        <div class="px-6 py-4 border-b border-neutral-200 border-line flex items-center justify-between">
+            <span id="drawer-titulo" class="text-xs font-semibold uppercase tracking-wider text-neutral-500 text-muted">Detalle de postulación</span>
+            <button onclick="cerrarDrawer()" class="text-neutral-400 hover:text-neutral-700 text-xl leading-none">&times;</button>
+        </div>
+
+        <form onsubmit="guardarDrawer(event)" class="p-6 space-y-4 overflow-y-auto flex-1 text-sm">
+            <input type="hidden" id="drv-id">
+
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Empresa *</label>
+                <input id="drv-empresa" type="text" required placeholder="Ej: Mercado Libre" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600 font-semibold">
             </div>
-            <form onsubmit="agregarPostulacion(event)" class="p-5 space-y-3 text-sm">
+
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Puesto *</label>
+                <input id="drv-puesto" type="text" required placeholder="Ej: Software Engineer Trainee" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Empresa *</label>
-                    <input id="inp-empresa" type="text" required placeholder="Ej: Mercado Libre" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Puesto *</label>
-                    <input id="inp-puesto" type="text" required placeholder="Ej: Software Engineer Trainee" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Modalidad</label>
-                        <select id="inp-modalidad" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
-                            <option value="Remoto">Remoto</option>
-                            <option value="Híbrido">Híbrido</option>
-                            <option value="Presencial">Presencial</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Fecha *</label>
-                        <input id="inp-fecha" type="date" required class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Columna inicial</label>
-                    <select id="inp-estado" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Estado</label>
+                    <select id="drv-estado" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
                         <option value="Enviado">Enviado</option>
                         <option value="Entrevista">Entrevista</option>
                         <option value="Prueba técnica">Prueba técnica</option>
@@ -124,25 +127,49 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Link de la oferta (opcional)</label>
-                    <input id="inp-link" type="url" placeholder="https://..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500">
+                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Modalidad</label>
+                    <select id="drv-modalidad" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
+                        <option value="Remoto">Remoto</option>
+                        <option value="Híbrido">Híbrido</option>
+                        <option value="Presencial">Presencial</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Fecha *</label>
+                    <input id="drv-fecha" type="date" required class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 text-muted mb-1">Notas</label>
-                    <textarea id="inp-notas" rows="2" placeholder="Ej: CV en inglés, contacto con recruiter..." class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500"></textarea>
+                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Link de oferta</label>
+                    <input id="drv-link" type="url" placeholder="https://..." class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
                 </div>
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="cerrarModal()" class="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Guardar tarjeta</button>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Notas (CV enviado, contacto, feedback)</label>
+                <textarea id="drv-notas" rows="4" placeholder="Anotá detalles de la entrevista, versión de CV o próximos pasos..." class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600"></textarea>
+            </div>
+
+            <div class="pt-3 flex items-center justify-between border-t border-neutral-200 border-line">
+                <button type="button" id="drv-btn-eliminar" onclick="eliminarDesdeDrawer()" class="text-xs font-medium text-rose-600 hover:underline hidden">
+                    Eliminar postulación
+                </button>
+                <div class="flex gap-2 ml-auto">
+                    <button type="button" onclick="cerrarDrawer()" class="px-3.5 py-2 text-xs font-medium text-neutral-500 hover:text-neutral-800">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition">Guardar</button>
                 </div>
-            </form>
+            </div>
+        </form>
+    </aside>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+        <div class="bg-neutral-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium">
+            <span id="toast-msg">Listo</span>
         </div>
     </div>
-
-    <!-- Tablero Kanban -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 overflow-x-auto">
-        <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 min-w-[280px]"></div>
-    </main>
 
     <script>
         function fechaHaceDias(dias) {
@@ -151,66 +178,30 @@
             return d.toISOString().split('T')[0];
         }
 
-        const COLUMNAS = [
-            { id: 'Enviado', titulo: 'Enviado', icono: '📩', dot: 'bg-slate-400' },
-            { id: 'Entrevista', titulo: 'Entrevista', icono: '💬', dot: 'bg-indigo-500' },
-            { id: 'Prueba técnica', titulo: 'Prueba técnica', icono: '💻', dot: 'bg-amber-500' },
-            { id: 'Oferta', titulo: 'Oferta', icono: '🎉', dot: 'bg-emerald-500' },
-            { id: 'Rechazado', titulo: 'Rechazado', icono: '❌', dot: 'bg-rose-500' }
+        const EJEMPLO = [
+            { id: 1, empresa: 'Mercado Libre', puesto: 'IT Bootcamp — Python / Backend', modalidad: 'Híbrido', fecha: fechaHaceDias(2), estado: 'Entrevista', link: 'https://careers-meli.mercadolibre.com/', notas: 'Primera entrevista agendada. CV en español.' },
+            { id: 2, empresa: 'Globant', puesto: 'Frontend Developer Trainee', modalidad: 'Remoto', fecha: fechaHaceDias(10), estado: 'Enviado', link: '', notas: 'CV en inglés + link al portfolio.' },
+            { id: 3, empresa: 'Santex', puesto: 'Junior QA / Automation', modalidad: 'Remoto', fecha: fechaHaceDias(5), estado: 'Prueba técnica', link: '', notas: 'Challenge con Python + pytest.' },
+            { id: 4, empresa: 'Naranja X', puesto: 'Software Engineer Trainee', modalidad: 'Híbrido', fecha: fechaHaceDias(1), estado: 'Enviado', link: '', notas: 'Postulación por LinkedIn.' }
         ];
 
-        const EJEMPLO_POSTULACIONES = [
-            {
-                id: 1,
-                empresa: 'Mercado Libre',
-                puesto: 'IT Bootcamp — Python / Backend',
-                modalidad: 'Híbrido',
-                fecha: fechaHaceDias(2),
-                estado: 'Entrevista',
-                link: 'https://careers-meli.mercadolibre.com/',
-                notas: 'Primera entrevista agendada. CV en español.'
-            },
-            {
-                id: 2,
-                empresa: 'Globant',
-                puesto: 'Frontend Developer Trainee',
-                modalidad: 'Remoto',
-                fecha: fechaHaceDias(10),
-                estado: 'Enviado',
-                link: '',
-                notas: 'CV en inglés + link a portfolio.'
-            },
-            {
-                id: 3,
-                empresa: 'Santex',
-                puesto: 'Junior QA / Automation',
-                modalidad: 'Remoto',
-                fecha: fechaHaceDias(5),
-                estado: 'Prueba técnica',
-                link: '',
-                notas: 'Challenge con Python + pytest.'
-            },
-            {
-                id: 4,
-                empresa: 'Naranja X',
-                puesto: 'Software Engineer Trainee',
-                modalidad: 'Híbrido',
-                fecha: fechaHaceDias(1),
-                estado: 'Enviado',
-                link: '',
-                notas: 'Postulación por LinkedIn.'
-            }
-        ];
+        const BADGES = {
+            'Enviado': 'bg-neutral-100 text-neutral-700',
+            'Entrevista': 'bg-blue-50 text-blue-700',
+            'Prueba técnica': 'bg-amber-50 text-amber-700',
+            'Oferta': 'bg-emerald-50 text-emerald-700',
+            'Rechazado': 'bg-rose-50 text-rose-700'
+        };
 
-        let postulaciones = JSON.parse(localStorage.getItem('job_kanban_items')) || JSON.parse(JSON.stringify(EJEMPLO_POSTULACIONES));
-        let draggedId = null;
+        let items = JSON.parse(localStorage.getItem('job_notion_items')) || JSON.parse(JSON.stringify(EJEMPLO));
+        let filtroActual = 'TODOS';
 
         function guardar() {
-            localStorage.setItem('job_kanban_items', JSON.stringify(postulaciones));
+            localStorage.setItem('job_notion_items', JSON.stringify(items));
         }
 
         function escapeHtml(text) {
-            return String(text)
+            return String(text || '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -225,82 +216,119 @@
         }
 
         function mostrarToast(msg) {
-            const toast = document.getElementById('toast');
+            const t = document.getElementById('toast');
             document.getElementById('toast-msg').textContent = msg;
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.remove('translate-y-2', 'opacity-0'), 10);
             setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
-                setTimeout(() => toast.classList.add('hidden'), 300);
+                t.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => t.classList.add('hidden'), 300);
             }, 2400);
         }
 
-        function abrirModal(estadoInicial = 'Enviado') {
-            document.getElementById('inp-fecha').value = fechaHaceDias(0);
-            document.getElementById('inp-estado').value = estadoInicial;
-            const modal = document.getElementById('modal-nueva');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function cerrarModal() {
-            const modal = document.getElementById('modal-nueva');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function agregarPostulacion(e) {
-            e.preventDefault();
-            const empresa = document.getElementById('inp-empresa').value.trim();
-            const puesto = document.getElementById('inp-puesto').value.trim();
-            const modalidad = document.getElementById('inp-modalidad').value;
-            const fecha = document.getElementById('inp-fecha').value;
-            const estado = document.getElementById('inp-estado').value;
-            const link = document.getElementById('inp-link').value.trim();
-            const notas = document.getElementById('inp-notas').value.trim();
-
-            if (!empresa || !puesto || !fecha) return;
-            const nextId = postulaciones.length ? Math.max(...postulaciones.map(p => p.id)) + 1 : 1;
-            postulaciones.unshift({ id: nextId, empresa, puesto, modalidad, fecha, estado, link, notas });
-            e.target.reset();
-            cerrarModal();
-            guardar();
-            renderBoard();
-            mostrarToast('Tarjeta agregada');
-        }
-
-        function moverTarjeta(id, nuevoEstado) {
-            const item = postulaciones.find(p => p.id === id);
-            if (item && item.estado !== nuevoEstado) {
-                item.estado = nuevoEstado;
-                guardar();
-                renderBoard();
-                mostrarToast(`Movido a ${nuevoEstado}`);
+        function setFiltro(estado) {
+            filtroActual = estado;
+            document.querySelectorAll('.flt-btn').forEach(btn => {
+                btn.classList.remove('bg-neutral-900', 'text-white', 'font-semibold');
+                btn.classList.add('text-neutral-600', 'font-medium');
+            });
+            const active = document.getElementById('flt-' + estado);
+            if (active) {
+                active.classList.remove('text-neutral-600', 'font-medium');
+                active.classList.add('bg-neutral-900', 'text-white', 'font-semibold');
             }
+            renderTabla();
         }
 
-        function eliminarTarjeta(id) {
-            postulaciones = postulaciones.filter(p => p.id !== id);
+        function abrirDrawerNuevo() {
+            document.getElementById('drawer-titulo').textContent = 'Nueva postulación';
+            document.getElementById('drv-id').value = '';
+            document.getElementById('drv-empresa').value = '';
+            document.getElementById('drv-puesto').value = '';
+            document.getElementById('drv-estado').value = 'Enviado';
+            document.getElementById('drv-modalidad').value = 'Remoto';
+            document.getElementById('drv-fecha').value = fechaHaceDias(0);
+            document.getElementById('drv-link').value = '';
+            document.getElementById('drv-notas').value = '';
+            document.getElementById('drv-btn-eliminar').classList.add('hidden');
+            mostrarDrawer();
+        }
+
+        function abrirDrawerEditar(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('drawer-titulo').textContent = 'Editar postulación';
+            document.getElementById('drv-id').value = item.id;
+            document.getElementById('drv-empresa').value = item.empresa;
+            document.getElementById('drv-puesto').value = item.puesto;
+            document.getElementById('drv-estado').value = item.estado;
+            document.getElementById('drv-modalidad').value = item.modalidad;
+            document.getElementById('drv-fecha').value = item.fecha;
+            document.getElementById('drv-link').value = item.link || '';
+            document.getElementById('drv-notas').value = item.notas || '';
+            document.getElementById('drv-btn-eliminar').classList.remove('hidden');
+            mostrarDrawer();
+        }
+
+        function mostrarDrawer() {
+            document.getElementById('drawer-overlay').classList.remove('hidden');
+            document.getElementById('drawer-panel').classList.remove('translate-x-full');
+        }
+
+        function cerrarDrawer() {
+            document.getElementById('drawer-overlay').classList.add('hidden');
+            document.getElementById('drawer-panel').classList.add('translate-x-full');
+        }
+
+        function guardarDrawer(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('drv-id').value;
+            const datos = {
+                empresa: document.getElementById('drv-empresa').value.trim(),
+                puesto: document.getElementById('drv-puesto').value.trim(),
+                estado: document.getElementById('drv-estado').value,
+                modalidad: document.getElementById('drv-modalidad').value,
+                fecha: document.getElementById('drv-fecha').value,
+                link: document.getElementById('drv-link').value.trim(),
+                notas: document.getElementById('drv-notas').value.trim()
+            };
+            if (!datos.empresa || !datos.puesto || !datos.fecha) return;
+
+            if (idVal) {
+                const idx = items.findIndex(i => i.id === Number(idVal));
+                if (idx !== -1) items[idx] = { id: Number(idVal), ...datos };
+                mostrarToast('Cambios guardados');
+            } else {
+                const nextId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+                items.unshift({ id: nextId, ...datos });
+                mostrarToast('Postulación agregada');
+            }
             guardar();
-            renderBoard();
-            mostrarToast('Tarjeta eliminada');
+            cerrarDrawer();
+            renderTabla();
+        }
+
+        function eliminarDesdeDrawer() {
+            const id = Number(document.getElementById('drv-id').value);
+            items = items.filter(i => i.id !== id);
+            guardar();
+            cerrarDrawer();
+            renderTabla();
+            mostrarToast('Postulación eliminada');
         }
 
         function cargarEjemplo() {
-            postulaciones = JSON.parse(JSON.stringify(EJEMPLO_POSTULACIONES));
+            items = JSON.parse(JSON.stringify(EJEMPLO));
             guardar();
-            renderBoard();
+            renderTabla();
             mostrarToast('Ejemplo cargado');
         }
 
         function exportarCSV() {
-            if (!postulaciones.length) {
-                mostrarToast('No hay tarjetas para exportar');
-                return;
-            }
-            const headers = ['Empresa', 'Puesto', 'Modalidad', 'Fecha', 'Estado', 'Link', 'Notas'];
-            const rows = postulaciones.map(p =>
-                [p.empresa, p.puesto, p.modalidad, p.fecha, p.estado, p.link, p.notas]
+            if (!items.length) return mostrarToast('No hay datos para exportar');
+            const headers = ['Empresa', 'Puesto', 'Modalidad', 'Estado', 'Fecha', 'Link', 'Notas'];
+            const rows = items.map(i =>
+                [i.empresa, i.puesto, i.modalidad, i.estado, i.fecha, i.link, i.notas]
                     .map(v => '"' + String(v || '').replace(/"/g, '""') + '"')
                     .join(',')
             );
@@ -309,7 +337,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'postulaciones_kanban.csv';
+            a.download = 'postulaciones.csv';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -317,121 +345,47 @@
             mostrarToast('CSV descargado');
         }
 
-        function renderStats() {
-            const total = postulaciones.length;
-            const enProceso = postulaciones.filter(p => p.estado === 'Entrevista' || p.estado === 'Prueba técnica').length;
-            const conRespuesta = postulaciones.filter(p => p.estado !== 'Enviado').length;
-            const tasa = total ? Math.round((conRespuesta / total) * 100) : 0;
-            const seguimiento = postulaciones.filter(p => p.estado === 'Enviado' && diasDesde(p.fecha) >= 7).length;
+        function renderTabla() {
+            const total = items.length;
+            const conResp = items.filter(i => i.estado !== 'Enviado').length;
+            const tasa = total ? Math.round((conResp / total) * 100) : 0;
+            const seg = items.filter(i => i.estado === 'Enviado' && diasDesde(i.fecha) >= 7).length;
 
-            document.getElementById('stat-total').textContent = total;
-            document.getElementById('stat-proceso').textContent = enProceso;
             document.getElementById('stat-respuesta').textContent = `${tasa}%`;
-            document.getElementById('stat-seguimiento').textContent = seguimiento;
-        }
+            document.getElementById('stat-seguimiento').textContent = seg;
 
-        function renderBoard() {
-            renderStats();
-            const board = document.getElementById('kanban-board');
             const q = document.getElementById('buscador').value.toLowerCase().trim();
+            const filtrados = items.filter(i => {
+                const okEstado = filtroActual === 'TODOS' || i.estado === filtroActual;
+                const okQ = !q || i.empresa.toLowerCase().includes(q) || i.puesto.toLowerCase().includes(q);
+                return okEstado && okQ;
+            });
 
-            board.innerHTML = COLUMNAS.map(col => {
-                const items = postulaciones.filter(p => {
-                    const matchCol = p.estado === col.id;
-                    const matchQ = !q || p.empresa.toLowerCase().includes(q) || p.puesto.toLowerCase().includes(q);
-                    return matchCol && matchQ;
-                });
+            const tbody = document.getElementById('tabla-body');
+            if (!filtrados.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-sm text-neutral-400">No hay postulaciones en esta vista.</td></tr>';
+                return;
+            }
 
-                const cardsHtml = items.length
-                    ? items.map(p => {
-                        const dias = diasDesde(p.fecha);
-                        const alerta = p.estado === 'Enviado' && dias >= 7
-                            ? `<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">⏰ Seguimiento (+${dias}d)</span>`
-                            : '';
-                        const linkHtml = p.link
-                            ? `<a href="${escapeHtml(p.link)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-600 hover:underline">Oferta ↗</a>`
-                            : '';
-
-                        return `
-                            <div class="job-card card-bg bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs space-y-2"
-                                 draggable="true"
-                                 ondragstart="onDragStart(event, ${p.id})"
-                                 ondragend="onDragEnd(event)">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div>
-                                        <h3 class="font-bold text-sm text-slate-900 text-main leading-snug">${escapeHtml(p.empresa)}</h3>
-                                        <p class="text-xs font-medium text-slate-600 text-muted mt-0.5">${escapeHtml(p.puesto)}</p>
-                                    </div>
-                                    <button onclick="eliminarTarjeta(${p.id})" class="text-xs text-slate-400 hover:text-rose-600 shrink-0" title="Eliminar">✕</button>
-                                </div>
-
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="soft-pill text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(p.modalidad)}</span>
-                                    <span class="text-[10px] text-slate-400">${p.fecha}</span>
-                                    ${alerta}
-                                </div>
-
-                                ${p.notas ? `<p class="text-[11px] text-slate-500 text-muted leading-relaxed">${escapeHtml(p.notas)}</p>` : ''}
-
-                                <div class="pt-1 flex items-center justify-between gap-2">
-                                    ${linkHtml || '<span></span>'}
-                                    <select onchange="moverTarjeta(${p.id}, this.value)" class="text-[10px] bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 text-slate-600" title="Mover a columna">
-                                        ${COLUMNAS.map(c => `<option value="${c.id}" ${c.id === p.estado ? 'selected' : ''}>${c.titulo}</option>`).join('')}
-                                    </select>
-                                </div>
-                            </div>
-                        `;
-                    }).join('')
-                    : '<div class="text-center text-xs text-slate-400 py-8 border border-dashed border-slate-300 rounded-xl">Soltá tarjetas acá</div>';
+            tbody.innerHTML = filtrados.map(i => {
+                const dias = diasDesde(i.fecha);
+                const alerta = i.estado === 'Enviado' && dias >= 7
+                    ? `<span class="text-xs font-medium text-amber-600">⏰ +${dias} días</span>`
+                    : `<span class="text-xs text-neutral-400">Al día</span>`;
 
                 return `
-                    <section class="kanban-col col-bg bg-slate-200/60 border border-slate-200 rounded-2xl p-3 flex flex-col gap-3"
-                             ondragover="onDragOver(event)"
-                             ondragleave="onDragLeave(event)"
-                             ondrop="onDrop(event, '${col.id}')">
-                        <div class="flex items-center justify-between px-1">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
-                                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 text-main">${col.icono} ${col.titulo}</h2>
-                                <span class="soft-pill text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600">${items.length}</span>
-                            </div>
-                            <button onclick="abrirModal('${col.id}')" class="text-slate-500 hover:text-indigo-600 font-bold text-sm" title="Agregar en ${col.titulo}">+</button>
-                        </div>
-                        <div class="space-y-2.5 flex-1">
-                            ${cardsHtml}
-                        </div>
-                    </section>
+                    <tr onclick="abrirDrawerEditar(${i.id})" class="surface-hover hover:bg-neutral-50 cursor-pointer transition-colors">
+                        <td class="py-3 px-3 font-semibold text-neutral-900 text-main">${escapeHtml(i.empresa)}</td>
+                        <td class="py-3 px-3 text-neutral-700 text-main">${escapeHtml(i.puesto)}</td>
+                        <td class="py-3 px-3 hidden sm:table-cell text-xs text-neutral-500 text-muted">${escapeHtml(i.modalidad)}</td>
+                        <td class="py-3 px-3">
+                            <span class="inline-block text-xs font-medium px-2.5 py-0.5 rounded-full ${BADGES[i.estado] || BADGES['Enviado']}">${escapeHtml(i.estado)}</span>
+                        </td>
+                        <td class="py-3 px-3 hidden md:table-cell text-xs text-neutral-500 text-muted">${i.fecha}</td>
+                        <td class="py-3 px-3 text-right">${alerta}</td>
+                    </tr>
                 `;
             }).join('');
-        }
-
-        function onDragStart(e, id) {
-            draggedId = id;
-            e.currentTarget.classList.add('dragging');
-            e.dataTransfer.effectAllowed = 'move';
-        }
-
-        function onDragEnd(e) {
-            e.currentTarget.classList.remove('dragging');
-            document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
-        }
-
-        function onDragOver(e) {
-            e.preventDefault();
-            e.currentTarget.classList.add('drag-over');
-        }
-
-        function onDragLeave(e) {
-            e.currentTarget.classList.remove('drag-over');
-        }
-
-        function onDrop(e, estadoDestino) {
-            e.preventDefault();
-            e.currentTarget.classList.remove('drag-over');
-            if (draggedId !== null) {
-                moverTarjeta(draggedId, estadoDestino);
-                draggedId = null;
-            }
         }
 
         function aplicarDark(isDark) {
@@ -441,12 +395,12 @@
 
         function toggleDarkMode() {
             const next = !document.documentElement.classList.contains('dark');
-            localStorage.setItem('job_kanban_dark', next ? '1' : '0');
+            localStorage.setItem('job_notion_dark', next ? '1' : '0');
             aplicarDark(next);
         }
 
-        aplicarDark(localStorage.getItem('job_kanban_dark') === '1');
-        renderBoard();
+        aplicarDark(localStorage.getItem('job_notion_dark') === '1');
+        renderTabla();
     </script>
 </body>
 </html>
