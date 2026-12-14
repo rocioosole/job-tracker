@@ -1,172 +1,225 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Postulaciones — JobTracker</title>
+    <title>JobTracker — Seguimiento de Postulaciones</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
-        html.dark body { background-color: #191919; color: #e5e5e5; }
-        html.dark .surface { background-color: #202020 !important; border-color: #2f2f2f !important; }
-        html.dark .surface-hover:hover { background-color: #262626 !important; }
-        html.dark .text-main { color: #f5f5f5 !important; }
-        html.dark .text-muted { color: #a3a3a3 !important; }
-        html.dark .border-line { border-color: #2f2f2f !important; }
-        html.dark .pill-neutral { background-color: #2b2b2b !important; color: #d4d4d4 !important; }
-        html.dark input, html.dark select, html.dark textarea {
-            background-color: #191919 !important;
-            color: #f5f5f5 !important;
-            border-color: #3a3a3a !important;
+        .status-pill {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 4px 24px 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 11px;
+        }
+        /* Modo Claro opcional */
+        html:not(.dark) body { background-color: #f1f5f9; color: #0f172a; }
+        html:not(.dark) aside { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+        html:not(.dark) .panel { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+        html:not(.dark) .text-main { color: #0f172a !important; }
+        html:not(.dark) .text-muted { color: #64748b !important; }
+        html:not(.dark) .border-line { border-color: #e2e8f0 !important; }
+        html:not(.dark) .nav-inactive { color: #475569 !important; }
+        html:not(.dark) .nav-inactive:hover { background-color: #f1f5f9 !important; color: #0f172a !important; }
+        html:not(.dark) .btn-ghost { background-color: #f1f5f9 !important; color: #334155 !important; border-color: #cbd5e1 !important; }
+        html:not(.dark) input, html:not(.dark) select, html:not(.dark) textarea {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
         }
     </style>
 </head>
-<body class="bg-white text-neutral-800 antialiased min-h-screen">
+<body class="bg-[#0b1120] text-slate-200 antialiased min-h-screen flex flex-col md:flex-row">
 
-    <!-- Contenedor estilo página Notion -->
-    <div class="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
-
-        <!-- Cabecera limpia -->
-        <header class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-neutral-200 border-line">
-            <div>
-                <div class="flex items-center gap-2.5">
-                    <span class="text-2xl">💼</span>
-                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 text-main">Postulaciones Laborales</h1>
+    <!-- Sidebar Izquierda -->
+    <aside class="w-full md:w-60 bg-[#0f172a] border-b md:border-b-0 md:border-r border-slate-800 flex flex-col justify-between shrink-0">
+        <div>
+            <!-- Logo -->
+            <div class="px-5 py-4 border-b border-slate-800 border-line flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center font-extrabold text-sm shadow-xs">
+                    JT
                 </div>
-                <p class="text-sm text-neutral-500 text-muted mt-1.5">
-                    Hacé clic en cualquier fila para abrir el panel lateral y editar notas, estado o links.
-                </p>
+                <div>
+                    <h1 class="font-bold text-sm text-white text-main leading-tight">JobTracker</h1>
+                    <p class="text-[11px] text-slate-400 text-muted">Tus postulaciones</p>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <button onclick="abrirDrawerNuevo()" class="px-3.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 text-white text-xs font-semibold transition">
-                    + Nueva
+            <!-- Navegación -->
+            <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto text-xs font-medium">
+                <button onclick="cambiarVista('dashboard')" id="nav-dashboard" class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg bg-sky-500/15 text-sky-400 font-semibold whitespace-nowrap transition">
+                    <span>📊</span><span>Dashboard</span>
                 </button>
-                <button onclick="exportarCSV()" class="pill-neutral px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium transition">
+                <button onclick="cambiarVista('postulaciones')" id="nav-postulaciones" class="nav-btn nav-inactive flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white whitespace-nowrap transition">
+                    <span>💼</span><span>Postulaciones</span>
+                </button>
+                <button onclick="cambiarVista('seguimiento')" id="nav-seguimiento" class="nav-btn nav-inactive flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white whitespace-nowrap transition">
+                    <span class="flex items-center gap-2.5"><span>⏰</span><span>Seguimiento (+7d)</span></span>
+                    <span id="nav-badge-seg" class="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">0</span>
+                </button>
+                <button onclick="cambiarVista('estadisticas')" id="nav-estadisticas" class="nav-btn nav-inactive flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800/70 hover:text-white whitespace-nowrap transition">
+                    <span>📈</span><span>Estadísticas</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Pie de Sidebar: Tema -->
+        <div class="hidden md:block p-3 border-t border-slate-800 border-line">
+            <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 nav-inactive hover:bg-slate-800/70 transition">
+                <span id="theme-label">Tema oscuro</span>
+                <span id="theme-icon">🌙</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Barra Superior -->
+        <header class="px-4 sm:px-6 py-4 border-b border-slate-800 border-line flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 id="vista-titulo" class="text-lg font-bold text-white text-main">Dashboard</h2>
+                <p id="vista-sub" class="text-xs text-slate-400 text-muted">Resumen de tus postulaciones laborales y alertas de seguimiento</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="cargarEjemplo()" class="btn-ghost px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
+                    Cargar ejemplo
+                </button>
+                <button onclick="exportarCSV()" class="btn-ghost px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
                     Exportar CSV
                 </button>
-                <button onclick="cargarEjemplo()" class="pill-neutral px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium transition">
-                    Ejemplo
-                </button>
-                <button onclick="toggleDarkMode()" class="pill-neutral px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-xs transition" title="Modo oscuro">
-                    <span id="dark-icon">🌙</span>
+                <button onclick="toggleTheme()" class="md:hidden btn-ghost px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+                    <span id="theme-icon-mobile">🌙</span>
                 </button>
             </div>
         </header>
 
-        <!-- Barra de vistas + métricas sutiles -->
-        <div class="py-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 border-line">
-            <div class="flex flex-wrap items-center gap-1 text-xs">
-                <button onclick="setFiltro('TODOS')" id="flt-TODOS" class="flt-btn px-2.5 py-1.5 rounded-md font-semibold bg-neutral-900 text-white">Todas</button>
-                <button onclick="setFiltro('Enviado')" id="flt-Enviado" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Enviado</button>
-                <button onclick="setFiltro('Entrevista')" id="flt-Entrevista" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Entrevista</button>
-                <button onclick="setFiltro('Prueba técnica')" id="flt-Prueba técnica" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Prueba</button>
-                <button onclick="setFiltro('Oferta')" id="flt-Oferta" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Oferta</button>
-                <button onclick="setFiltro('Rechazado')" id="flt-Rechazado" class="flt-btn px-2.5 py-1.5 rounded-md font-medium text-neutral-600 hover:bg-neutral-100">Rechazado</button>
-            </div>
+        <!-- Contenido -->
+        <main class="p-4 sm:p-6 space-y-6 flex-1">
 
-            <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                <div class="text-xs text-neutral-500 text-muted flex items-center gap-3">
-                    <span>Respuesta: <strong id="stat-respuesta" class="text-neutral-900 text-main">0%</strong></span>
-                    <span>Seguimiento: <strong id="stat-seguimiento" class="text-amber-600">0</strong></span>
+            <!-- 4 Tarjetas KPI -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-4">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-muted">Total Postulaciones</span>
+                    <p id="stat-total" class="text-2xl font-extrabold text-white text-main mt-1">0</p>
                 </div>
-                <input id="buscador" type="text" oninput="renderTabla()" placeholder="Buscar..." class="px-2.5 py-1 text-xs border border-neutral-300 rounded-md focus:outline-none focus:border-neutral-500 w-36 sm:w-44">
-            </div>
-        </div>
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-4">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-muted">En Proceso</span>
+                    <p id="stat-proceso" class="text-2xl font-extrabold text-sky-400 mt-1">0</p>
+                </div>
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-4">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-muted">Tasa de Respuesta</span>
+                    <p id="stat-respuesta" class="text-2xl font-extrabold text-teal-400 mt-1">0%</p>
+                </div>
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-4">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-muted">Seguimiento (+7d)</span>
+                    <p id="stat-seguimiento" class="text-2xl font-extrabold text-amber-400 mt-1">0</p>
+                </div>
+            </section>
 
-        <!-- Tabla minimalista -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-                <thead>
-                    <tr class="border-b border-neutral-200 border-line text-xs font-medium text-neutral-500 text-muted">
-                        <th class="py-2.5 px-3">Empresa</th>
-                        <th class="py-2.5 px-3">Puesto</th>
-                        <th class="py-2.5 px-3 hidden sm:table-cell">Modalidad</th>
-                        <th class="py-2.5 px-3">Estado</th>
-                        <th class="py-2.5 px-3 hidden md:table-cell">Fecha</th>
-                        <th class="py-2.5 px-3 text-right">Seguimiento</th>
-                    </tr>
-                </thead>
-                <tbody id="tabla-body" class="divide-y divide-neutral-200 border-line"></tbody>
-            </table>
-        </div>
+            <!-- Vista Dashboard / Postulaciones / Seguimiento -->
+            <section id="bloque-principal" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Formulario Nueva Postulación -->
+                <div id="col-formulario" class="lg:col-span-4 panel bg-[#111827] rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white text-main mb-4">Nueva postulación</h3>
+                    <form onsubmit="agregarPostulacion(event)" class="space-y-3 text-xs sm:text-sm">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Empresa *</label>
+                            <input id="inp-empresa" type="text" required placeholder="Ej: Mercado Libre" class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Puesto *</label>
+                            <input id="inp-puesto" type="text" required placeholder="Ej: Software Engineer Trainee" class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Modalidad</label>
+                                <select id="inp-modalidad" class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                                    <option value="Remoto">Remoto</option>
+                                    <option value="Híbrido">Híbrido</option>
+                                    <option value="Presencial">Presencial</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Fecha *</label>
+                                <input id="inp-fecha" type="date" required class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Estado</label>
+                            <select id="inp-estado" class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                                <option value="Enviado">Enviado</option>
+                                <option value="Entrevista">Entrevista</option>
+                                <option value="Prueba técnica">Prueba técnica</option>
+                                <option value="Oferta">Oferta</option>
+                                <option value="Rechazado">Rechazado</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Link de la oferta (opcional)</label>
+                            <input id="inp-link" type="url" placeholder="https://..." class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 text-muted mb-1">Notas (CV, contacto, etc.)</label>
+                            <textarea id="inp-notas" rows="2" placeholder="Ej: Envié CV en inglés..." class="w-full px-3 py-2 bg-[#0b1120] border border-slate-700 rounded-xl text-white focus:outline-none focus:border-sky-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">
+                            + Registrar postulación
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Lista de Postulaciones -->
+                <div id="col-lista" class="lg:col-span-8 panel bg-[#111827] rounded-2xl border border-slate-800 overflow-hidden">
+                    <div class="p-4 border-b border-slate-800 border-line flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <button onclick="setFiltro('TODOS')" id="flt-TODOS" class="flt-btn px-2.5 py-1 rounded-lg font-semibold bg-sky-500 text-slate-950">Todas</button>
+                            <button onclick="setFiltro('Enviado')" id="flt-Enviado" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-slate-300">Enviado</button>
+                            <button onclick="setFiltro('Entrevista')" id="flt-Entrevista" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-slate-300">Entrevista</button>
+                            <button onclick="setFiltro('Prueba técnica')" id="flt-Prueba técnica" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-slate-300">Prueba</button>
+                            <button onclick="setFiltro('Oferta')" id="flt-Oferta" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-slate-300">Oferta</button>
+                            <button onclick="setFiltro('Rechazado')" id="flt-Rechazado" class="flt-btn px-2.5 py-1 rounded-lg font-medium bg-slate-800 text-slate-300">Rechazado</button>
+                        </div>
+                        <input id="buscador" type="text" oninput="renderLista()" placeholder="Buscar empresa o puesto..." class="px-3 py-1.5 text-xs bg-[#0b1120] border border-slate-700 rounded-lg text-white focus:outline-none focus:border-sky-500 w-full sm:w-52">
+                    </div>
+
+                    <div id="lista-postulaciones" class="divide-y divide-slate-800 border-line"></div>
+                </div>
+            </section>
+
+            <!-- Vista Estadísticas -->
+            <section id="bloque-estadisticas" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white text-main mb-4">Distribución por estado</h3>
+                    <div class="relative h-64">
+                        <canvas id="chart-estados"></canvas>
+                    </div>
+                </div>
+                <div class="panel bg-[#111827] rounded-2xl border border-slate-800 p-5">
+                    <h3 class="text-sm font-bold text-white text-main mb-4">Por modalidad</h3>
+                    <div class="relative h-64">
+                        <canvas id="chart-modalidad"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </main>
     </div>
-
-    <!-- Overlay + Panel Lateral Deslizable (Drawer estilo Notion) -->
-    <div id="drawer-overlay" onclick="cerrarDrawer()" class="fixed inset-0 bg-black/30 z-40 hidden transition-opacity"></div>
-
-    <aside id="drawer-panel" class="surface fixed top-0 right-0 h-full w-full max-w-md bg-white border-l border-neutral-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col shadow-2xl">
-        <div class="px-6 py-4 border-b border-neutral-200 border-line flex items-center justify-between">
-            <span id="drawer-titulo" class="text-xs font-semibold uppercase tracking-wider text-neutral-500 text-muted">Detalle de postulación</span>
-            <button onclick="cerrarDrawer()" class="text-neutral-400 hover:text-neutral-700 text-xl leading-none">&times;</button>
-        </div>
-
-        <form onsubmit="guardarDrawer(event)" class="p-6 space-y-4 overflow-y-auto flex-1 text-sm">
-            <input type="hidden" id="drv-id">
-
-            <div>
-                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Empresa *</label>
-                <input id="drv-empresa" type="text" required placeholder="Ej: Mercado Libre" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600 font-semibold">
-            </div>
-
-            <div>
-                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Puesto *</label>
-                <input id="drv-puesto" type="text" required placeholder="Ej: Software Engineer Trainee" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Estado</label>
-                    <select id="drv-estado" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
-                        <option value="Enviado">Enviado</option>
-                        <option value="Entrevista">Entrevista</option>
-                        <option value="Prueba técnica">Prueba técnica</option>
-                        <option value="Oferta">Oferta</option>
-                        <option value="Rechazado">Rechazado</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Modalidad</label>
-                    <select id="drv-modalidad" class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
-                        <option value="Remoto">Remoto</option>
-                        <option value="Híbrido">Híbrido</option>
-                        <option value="Presencial">Presencial</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Fecha *</label>
-                    <input id="drv-fecha" type="date" required class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Link de oferta</label>
-                    <input id="drv-link" type="url" placeholder="https://..." class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-xs font-medium text-neutral-500 text-muted mb-1">Notas (CV enviado, contacto, feedback)</label>
-                <textarea id="drv-notas" rows="4" placeholder="Anotá detalles de la entrevista, versión de CV o próximos pasos..." class="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:border-neutral-600"></textarea>
-            </div>
-
-            <div class="pt-3 flex items-center justify-between border-t border-neutral-200 border-line">
-                <button type="button" id="drv-btn-eliminar" onclick="eliminarDesdeDrawer()" class="text-xs font-medium text-rose-600 hover:underline hidden">
-                    Eliminar postulación
-                </button>
-                <div class="flex gap-2 ml-auto">
-                    <button type="button" onclick="cerrarDrawer()" class="px-3.5 py-2 text-xs font-medium text-neutral-500 hover:text-neutral-800">Cancelar</button>
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold transition">Guardar</button>
-                </div>
-            </div>
-        </form>
-    </aside>
 
     <!-- Toast -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
-        <div class="bg-neutral-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium">
+        <div class="bg-sky-500 text-slate-950 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold">
             <span id="toast-msg">Listo</span>
         </div>
     </div>
@@ -181,23 +234,25 @@
         const EJEMPLO = [
             { id: 1, empresa: 'Mercado Libre', puesto: 'IT Bootcamp — Python / Backend', modalidad: 'Híbrido', fecha: fechaHaceDias(2), estado: 'Entrevista', link: 'https://careers-meli.mercadolibre.com/', notas: 'Primera entrevista agendada. CV en español.' },
             { id: 2, empresa: 'Globant', puesto: 'Frontend Developer Trainee', modalidad: 'Remoto', fecha: fechaHaceDias(10), estado: 'Enviado', link: '', notas: 'CV en inglés + link al portfolio.' },
-            { id: 3, empresa: 'Santex', puesto: 'Junior QA / Automation', modalidad: 'Remoto', fecha: fechaHaceDias(5), estado: 'Prueba técnica', link: '', notas: 'Challenge con Python + pytest.' },
-            { id: 4, empresa: 'Naranja X', puesto: 'Software Engineer Trainee', modalidad: 'Híbrido', fecha: fechaHaceDias(1), estado: 'Enviado', link: '', notas: 'Postulación por LinkedIn.' }
+            { id: 3, empresa: 'Santex', puesto: 'Junior QA / Automation', modalidad: 'Remoto', fecha: fechaHaceDias(5), estado: 'Prueba técnica', link: '', notas: 'Challenge con Python + pytest.' }
         ];
 
-        const BADGES = {
-            'Enviado': 'bg-neutral-100 text-neutral-700',
-            'Entrevista': 'bg-blue-50 text-blue-700',
-            'Prueba técnica': 'bg-amber-50 text-amber-700',
-            'Oferta': 'bg-emerald-50 text-emerald-700',
-            'Rechazado': 'bg-rose-50 text-rose-700'
+        const PILL_CLASSES = {
+            'Enviado': 'bg-slate-700 text-slate-100',
+            'Entrevista': 'bg-sky-500/20 text-sky-300',
+            'Prueba técnica': 'bg-amber-500/20 text-amber-300',
+            'Oferta': 'bg-teal-500/20 text-teal-300',
+            'Rechazado': 'bg-rose-500/20 text-rose-300'
         };
 
-        let items = JSON.parse(localStorage.getItem('job_notion_items')) || JSON.parse(JSON.stringify(EJEMPLO));
+        let items = JSON.parse(localStorage.getItem('job_sidebar_items')) || JSON.parse(JSON.stringify(EJEMPLO));
         let filtroActual = 'TODOS';
+        let vistaActual = 'dashboard';
+        let chartEstados = null;
+        let chartModalidad = null;
 
         function guardar() {
-            localStorage.setItem('job_notion_items', JSON.stringify(items));
+            localStorage.setItem('job_sidebar_items', JSON.stringify(items));
         }
 
         function escapeHtml(text) {
@@ -226,109 +281,102 @@
             }, 2400);
         }
 
+        function cambiarVista(vista) {
+            vistaActual = vista;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-sky-500/15', 'text-sky-400', 'font-semibold');
+                btn.classList.add('nav-inactive', 'text-slate-400');
+            });
+            const activeNav = document.getElementById('nav-' + vista);
+            if (activeNav) {
+                activeNav.classList.remove('nav-inactive', 'text-slate-400');
+                activeNav.classList.add('bg-sky-500/15', 'text-sky-400', 'font-semibold');
+            }
+
+            const titulos = {
+                dashboard: ['Dashboard', 'Resumen de tus postulaciones laborales y alertas de seguimiento'],
+                postulaciones: ['Postulaciones', 'Listado completo de ofertas y estados'],
+                seguimiento: ['Seguimiento (+7 días)', 'Postulaciones en estado Enviado que llevan 7 o más días sin respuesta'],
+                estadisticas: ['Estadísticas', 'Distribución de estados y modalidades']
+            };
+            document.getElementById('vista-titulo').textContent = titulos[vista][0];
+            document.getElementById('vista-sub').textContent = titulos[vista][1];
+
+            const esStats = vista === 'estadisticas';
+            document.getElementById('bloque-principal').classList.toggle('hidden', esStats);
+            document.getElementById('bloque-estadisticas').classList.toggle('hidden', !esStats);
+
+            const mostrarForm = vista === 'dashboard';
+            document.getElementById('col-formulario').classList.toggle('hidden', !mostrarForm);
+            document.getElementById('col-lista').classList.toggle('lg:col-span-8', mostrarForm);
+            document.getElementById('col-lista').classList.toggle('lg:col-span-12', !mostrarForm);
+
+            if (esStats) renderCharts();
+            else renderLista();
+        }
+
+        function agregarPostulacion(e) {
+            e.preventDefault();
+            const empresa = document.getElementById('inp-empresa').value.trim();
+            const puesto = document.getElementById('inp-puesto').value.trim();
+            const modalidad = document.getElementById('inp-modalidad').value;
+            const fecha = document.getElementById('inp-fecha').value;
+            const estado = document.getElementById('inp-estado').value;
+            const link = document.getElementById('inp-link').value.trim();
+            const notas = document.getElementById('inp-notas').value.trim();
+
+            if (!empresa || !puesto || !fecha) return;
+            const nextId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+            items.unshift({ id: nextId, empresa, puesto, modalidad, fecha, estado, link, notas });
+            e.target.reset();
+            document.getElementById('inp-fecha').value = fechaHaceDias(0);
+            guardar();
+            renderTodo();
+            mostrarToast('Postulación registrada');
+        }
+
+        function cambiarEstado(id, nuevoEstado) {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                item.estado = nuevoEstado;
+                guardar();
+                renderTodo();
+            }
+        }
+
+        function eliminarPostulacion(id) {
+            items = items.filter(i => i.id !== id);
+            guardar();
+            renderTodo();
+            mostrarToast('Postulación eliminada');
+        }
+
         function setFiltro(estado) {
             filtroActual = estado;
             document.querySelectorAll('.flt-btn').forEach(btn => {
-                btn.classList.remove('bg-neutral-900', 'text-white', 'font-semibold');
-                btn.classList.add('text-neutral-600', 'font-medium');
+                btn.classList.remove('bg-sky-500', 'text-slate-950', 'font-semibold');
+                btn.classList.add('bg-slate-800', 'text-slate-300', 'font-medium');
             });
             const active = document.getElementById('flt-' + estado);
             if (active) {
-                active.classList.remove('text-neutral-600', 'font-medium');
-                active.classList.add('bg-neutral-900', 'text-white', 'font-semibold');
+                active.classList.remove('bg-slate-800', 'text-slate-300', 'font-medium');
+                active.classList.add('bg-sky-500', 'text-slate-950', 'font-semibold');
             }
-            renderTabla();
-        }
-
-        function abrirDrawerNuevo() {
-            document.getElementById('drawer-titulo').textContent = 'Nueva postulación';
-            document.getElementById('drv-id').value = '';
-            document.getElementById('drv-empresa').value = '';
-            document.getElementById('drv-puesto').value = '';
-            document.getElementById('drv-estado').value = 'Enviado';
-            document.getElementById('drv-modalidad').value = 'Remoto';
-            document.getElementById('drv-fecha').value = fechaHaceDias(0);
-            document.getElementById('drv-link').value = '';
-            document.getElementById('drv-notas').value = '';
-            document.getElementById('drv-btn-eliminar').classList.add('hidden');
-            mostrarDrawer();
-        }
-
-        function abrirDrawerEditar(id) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
-            document.getElementById('drawer-titulo').textContent = 'Editar postulación';
-            document.getElementById('drv-id').value = item.id;
-            document.getElementById('drv-empresa').value = item.empresa;
-            document.getElementById('drv-puesto').value = item.puesto;
-            document.getElementById('drv-estado').value = item.estado;
-            document.getElementById('drv-modalidad').value = item.modalidad;
-            document.getElementById('drv-fecha').value = item.fecha;
-            document.getElementById('drv-link').value = item.link || '';
-            document.getElementById('drv-notas').value = item.notas || '';
-            document.getElementById('drv-btn-eliminar').classList.remove('hidden');
-            mostrarDrawer();
-        }
-
-        function mostrarDrawer() {
-            document.getElementById('drawer-overlay').classList.remove('hidden');
-            document.getElementById('drawer-panel').classList.remove('translate-x-full');
-        }
-
-        function cerrarDrawer() {
-            document.getElementById('drawer-overlay').classList.add('hidden');
-            document.getElementById('drawer-panel').classList.add('translate-x-full');
-        }
-
-        function guardarDrawer(e) {
-            e.preventDefault();
-            const idVal = document.getElementById('drv-id').value;
-            const datos = {
-                empresa: document.getElementById('drv-empresa').value.trim(),
-                puesto: document.getElementById('drv-puesto').value.trim(),
-                estado: document.getElementById('drv-estado').value,
-                modalidad: document.getElementById('drv-modalidad').value,
-                fecha: document.getElementById('drv-fecha').value,
-                link: document.getElementById('drv-link').value.trim(),
-                notas: document.getElementById('drv-notas').value.trim()
-            };
-            if (!datos.empresa || !datos.puesto || !datos.fecha) return;
-
-            if (idVal) {
-                const idx = items.findIndex(i => i.id === Number(idVal));
-                if (idx !== -1) items[idx] = { id: Number(idVal), ...datos };
-                mostrarToast('Cambios guardados');
-            } else {
-                const nextId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
-                items.unshift({ id: nextId, ...datos });
-                mostrarToast('Postulación agregada');
-            }
-            guardar();
-            cerrarDrawer();
-            renderTabla();
-        }
-
-        function eliminarDesdeDrawer() {
-            const id = Number(document.getElementById('drv-id').value);
-            items = items.filter(i => i.id !== id);
-            guardar();
-            cerrarDrawer();
-            renderTabla();
-            mostrarToast('Postulación eliminada');
+            renderLista();
         }
 
         function cargarEjemplo() {
             items = JSON.parse(JSON.stringify(EJEMPLO));
             guardar();
-            renderTabla();
+            renderTodo();
             mostrarToast('Ejemplo cargado');
         }
 
         function exportarCSV() {
             if (!items.length) return mostrarToast('No hay datos para exportar');
-            const headers = ['Empresa', 'Puesto', 'Modalidad', 'Estado', 'Fecha', 'Link', 'Notas'];
+            const headers = ['Empresa', 'Puesto', 'Modalidad', 'Fecha', 'Estado', 'Link', 'Notas'];
             const rows = items.map(i =>
-                [i.empresa, i.puesto, i.modalidad, i.estado, i.fecha, i.link, i.notas]
+                [i.empresa, i.puesto, i.modalidad, i.fecha, i.estado, i.link, i.notas]
                     .map(v => '"' + String(v || '').replace(/"/g, '""') + '"')
                     .join(',')
             );
@@ -345,62 +393,151 @@
             mostrarToast('CSV descargado');
         }
 
-        function renderTabla() {
+        function renderStats() {
             const total = items.length;
+            const enProceso = items.filter(i => i.estado === 'Entrevista' || i.estado === 'Prueba técnica').length;
             const conResp = items.filter(i => i.estado !== 'Enviado').length;
             const tasa = total ? Math.round((conResp / total) * 100) : 0;
             const seg = items.filter(i => i.estado === 'Enviado' && diasDesde(i.fecha) >= 7).length;
 
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-proceso').textContent = enProceso;
             document.getElementById('stat-respuesta').textContent = `${tasa}%`;
             document.getElementById('stat-seguimiento').textContent = seg;
+            document.getElementById('nav-badge-seg').textContent = seg;
+        }
 
+        function renderLista() {
+            const cont = document.getElementById('lista-postulaciones');
             const q = document.getElementById('buscador').value.toLowerCase().trim();
-            const filtrados = items.filter(i => {
+
+            const filtradas = items.filter(i => {
+                if (vistaActual === 'seguimiento') {
+                    if (!(i.estado === 'Enviado' && diasDesde(i.fecha) >= 7)) return false;
+                }
                 const okEstado = filtroActual === 'TODOS' || i.estado === filtroActual;
                 const okQ = !q || i.empresa.toLowerCase().includes(q) || i.puesto.toLowerCase().includes(q);
                 return okEstado && okQ;
             });
 
-            const tbody = document.getElementById('tabla-body');
-            if (!filtrados.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-sm text-neutral-400">No hay postulaciones en esta vista.</td></tr>';
+            if (!filtradas.length) {
+                cont.innerHTML = '<div class="p-8 text-center text-sm text-slate-400">No hay postulaciones en esta vista.</div>';
                 return;
             }
 
-            tbody.innerHTML = filtrados.map(i => {
+            cont.innerHTML = filtradas.map(i => {
                 const dias = diasDesde(i.fecha);
                 const alerta = i.estado === 'Enviado' && dias >= 7
-                    ? `<span class="text-xs font-medium text-amber-600">⏰ +${dias} días</span>`
-                    : `<span class="text-xs text-neutral-400">Al día</span>`;
+                    ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">⏰ Hacer seguimiento (+${dias}d)</span>`
+                    : '';
+                const linkHtml = i.link
+                    ? `<a href="${escapeHtml(i.link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-sky-400 hover:underline">Ver oferta ↗</a>`
+                    : '';
 
                 return `
-                    <tr onclick="abrirDrawerEditar(${i.id})" class="surface-hover hover:bg-neutral-50 cursor-pointer transition-colors">
-                        <td class="py-3 px-3 font-semibold text-neutral-900 text-main">${escapeHtml(i.empresa)}</td>
-                        <td class="py-3 px-3 text-neutral-700 text-main">${escapeHtml(i.puesto)}</td>
-                        <td class="py-3 px-3 hidden sm:table-cell text-xs text-neutral-500 text-muted">${escapeHtml(i.modalidad)}</td>
-                        <td class="py-3 px-3">
-                            <span class="inline-block text-xs font-medium px-2.5 py-0.5 rounded-full ${BADGES[i.estado] || BADGES['Enviado']}">${escapeHtml(i.estado)}</span>
-                        </td>
-                        <td class="py-3 px-3 hidden md:table-cell text-xs text-neutral-500 text-muted">${i.fecha}</td>
-                        <td class="py-3 px-3 text-right">${alerta}</td>
-                    </tr>
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-800/30 transition">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-sm text-white text-main">${escapeHtml(i.empresa)}</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(i.modalidad)}</span>
+                                <span class="text-xs text-slate-400">${i.fecha}</span>
+                                ${alerta}
+                            </div>
+                            <p class="text-sm font-medium text-slate-300 text-main">${escapeHtml(i.puesto)}</p>
+                            ${i.notas ? `<p class="text-xs text-slate-400 text-muted">${escapeHtml(i.notas)}</p>` : ''}
+                            ${linkHtml}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <select onchange="cambiarEstado(${i.id}, this.value)" class="status-pill ${PILL_CLASSES[i.estado] || PILL_CLASSES['Enviado']}">
+                                <option value="Enviado" ${i.estado === 'Enviado' ? 'selected' : ''}>Enviado</option>
+                                <option value="Entrevista" ${i.estado === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
+                                <option value="Prueba técnica" ${i.estado === 'Prueba técnica' ? 'selected' : ''}>Prueba técnica</option>
+                                <option value="Oferta" ${i.estado === 'Oferta' ? 'selected' : ''}>Oferta</option>
+                                <option value="Rechazado" ${i.estado === 'Rechazado' ? 'selected' : ''}>Rechazado</option>
+                            </select>
+                            <button onclick="eliminarPostulacion(${i.id})" class="px-2 py-1 text-xs text-slate-500 hover:text-rose-400" title="Eliminar">✕</button>
+                        </div>
+                    </div>
                 `;
             }).join('');
         }
 
-        function aplicarDark(isDark) {
+        function renderCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const legendColor = isDark ? '#cbd5e1' : '#334155';
+
+            const estados = ['Enviado', 'Entrevista', 'Prueba técnica', 'Oferta', 'Rechazado'];
+            const countsEst = estados.map(e => items.filter(i => i.estado === e).length);
+
+            if (chartEstados) chartEstados.destroy();
+            chartEstados = new Chart(document.getElementById('chart-estados'), {
+                type: 'doughnut',
+                data: {
+                    labels: estados,
+                    datasets: [{
+                        data: countsEst,
+                        backgroundColor: ['#64748b', '#0ea5e9', '#f59e0b', '#14b8a6', '#f43f5e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: legendColor } } }
+                }
+            });
+
+            const mods = ['Remoto', 'Híbrido', 'Presencial'];
+            const countsMod = mods.map(m => items.filter(i => i.modalidad === m).length);
+
+            if (chartModalidad) chartModalidad.destroy();
+            chartModalidad = new Chart(document.getElementById('chart-modalidad'), {
+                type: 'bar',
+                data: {
+                    labels: mods,
+                    datasets: [{
+                        label: 'Postulaciones',
+                        data: countsMod,
+                        backgroundColor: ['#0ea5e9', '#14b8a6', '#6366f1'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: legendColor }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { stepSize: 1, color: legendColor }, grid: { color: isDark ? '#1e293b' : '#e2e8f0' } }
+                    }
+                }
+            });
+        }
+
+        function renderTodo() {
+            renderStats();
+            renderLista();
+            if (vistaActual === 'estadisticas') renderCharts();
+        }
+
+        function aplicarTheme(isDark) {
             document.documentElement.classList.toggle('dark', isDark);
-            document.getElementById('dark-icon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+            document.getElementById('theme-icon-mobile').textContent = isDark ? '🌙' : '☀️';
+            document.getElementById('theme-label').textContent = isDark ? 'Tema oscuro' : 'Tema claro';
         }
 
-        function toggleDarkMode() {
+        function toggleTheme() {
             const next = !document.documentElement.classList.contains('dark');
-            localStorage.setItem('job_notion_dark', next ? '1' : '0');
-            aplicarDark(next);
+            localStorage.setItem('job_sidebar_dark', next ? '1' : '0');
+            aplicarTheme(next);
+            if (vistaActual === 'estadisticas') renderCharts();
         }
 
-        aplicarDark(localStorage.getItem('job_notion_dark') === '1');
-        renderTabla();
+        const savedTheme = localStorage.getItem('job_sidebar_dark');
+        aplicarTheme(savedTheme === null ? true : savedTheme === '1');
+        document.getElementById('inp-fecha').value = fechaHaceDias(0);
+        renderTodo();
     </script>
 </body>
 </html>
